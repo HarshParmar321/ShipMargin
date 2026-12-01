@@ -29,6 +29,7 @@ interface Props {
   showMargin?: boolean;
   defaultPreset?: keyof typeof PRESETS;
   presetGroup?: keyof typeof PRESET_GROUPS;
+  showUspsDecision?: boolean;
   example?: { length: number; width: number; height: number; actualWeight: number };
   formula?: string;
   /** Short intro paragraphs, used by pages without long-form content. */
@@ -49,7 +50,7 @@ const {
   title, heading, description, eyebrow, path, crumb = heading, locale = 'en', htmlLang, alternates, showCountries = false,
   defaultTab = 'single', showMargin = false, defaultPreset = 'ups139', presetGroup = 'us', example,
   formula, explanation = [], faq = [], showReviewed = false, calculator = 'shipping', partners = 'us',
-  relatedTools,
+  relatedTools, showUspsDecision = false,
 } = Astro.props;
 
 const copy = {
@@ -122,7 +123,7 @@ if (faq.length) {
   </header>
   {calculator === 'slot'
     ? <slot name="calculator" />
-    : <ShippingCalculator defaultTab={defaultTab} showMargin={showMargin} defaultPreset={defaultPreset} presetGroup={presetGroup} locale={locale} example={example} compactIntro />}
+    : <ShippingCalculator defaultTab={defaultTab} showMargin={showMargin} defaultPreset={defaultPreset} presetGroup={presetGroup} locale={locale} example={example} showUspsDecision={showUspsDecision} compactIntro />}
   {locale === 'en' && partners !== 'none' && <PartnerTools region={partners} />}
   <article class="content-section long">
     {explanation.length > 0 && (

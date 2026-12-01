@@ -25,6 +25,7 @@ const faq: [string, string][] = [
   description="Use this USPS dimensional weight calculator with the July 2026 divisor 139, round-up rule and 1,728 in³ threshold. Check billable weight—free, no signup."
   path={path}
   defaultPreset="usps139"
+  showUspsDecision
   example={{ length: 16, width: 12, height: 10, actualWeight: 4 }}
   faq={faq}
   showReviewed
@@ -74,7 +75,7 @@ const faq: [string, string][] = [
 
   <h2>Worked examples</h2>
   <div class="example-card">
-    <h3>Just under the limit</h3>
+    <h3>Exactly at the limit</h3>
     <p>Box 12 × 12 × 12 in, product 3 lb. Volume 1,728 in³, not over one cubic foot.</p>
     <p class="answer">Billed weight: <b>3 lb</b> (actual weight)</p>
     <a class="try-link" href={tryLink({ length: 12, width: 12, height: 12, actualWeight: 3 })} rel="nofollow">Open this example →</a>

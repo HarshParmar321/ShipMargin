@@ -13,11 +13,12 @@ interface Props {
   defaultPreset?: PresetKey;
   /** Which carrier presets this page offers. */
   presetGroup?: GroupKey;
+  showUspsDecision?: boolean;
   locale?: CalculatorLocale;
   /** Example package shown when the page opens. */
   example?: { length: number; width: number; height: number; actualWeight: number };
 }
-const { defaultTab = 'single', showMargin = false, compactIntro = false, defaultPreset = 'ups139', presetGroup = 'us', locale = 'en', example } = Astro.props;
+const { defaultTab = 'single', showMargin = false, compactIntro = false, defaultPreset = 'ups139', presetGroup = 'us', locale = 'en', example, showUspsDecision = false } = Astro.props;
 const t = CALCULATOR_COPY[locale];
 const rule = PRESETS[defaultPreset];
 const metric = rule.unit === 'metric';
@@ -136,6 +137,14 @@ const scriptCopy = {
           <p class="result-total" data-result="total" hidden></p>
           <p class="print-inputs" data-result="inputs"></p>
           <p class="rule-line"><span>{t.ruleUsed}:</span> <b data-rule-label></b> <span data-rule-meta>· <a data-rule-source href="#" target="_blank" rel="noopener">{t.source}</a> · {t.checked} {reviewedLabel}</span></p>
+          {showUspsDecision && (
+            <div data-usps-decision hidden>
+              <p class="rule-line"><b>USPS billing breakdown</b></p>
+              <p class="rule-line" data-result="uspsVolume"></p>
+              <p class="rule-line" data-result="uspsBasis"></p>
+              <p class="rule-line">Estimate for rectangular parcels on eligible domestic services. Sub-pound pricing, cubic rates and surcharges can differ.</p>
+            </div>
+          )}
         </div>
 
         <div class="air-card" data-air-card>
@@ -230,6 +239,7 @@ const scriptCopy = {
     const numberLocale = workspace.getAttribute('data-locale') || 'en';
     const group = JSON.parse(workspace.getAttribute('data-group') || '[]');
     const sources = JSON.parse(workspace.getAttribute('data-sources') || '{}');
+    const uspsDecision = workspace.querySelector('[data-usps-decision]');
     const fmt = (value, digits) => formatNumber(value, digits, numberLocale);
     // The page's decimal mark decides "5,000" (five thousand on English pages) vs "5.000" (pt/es).
     const decimalMark = new Intl.NumberFormat(numberLocale).format(1.5).includes(',') ? ',' : '.';
@@ -278,7 +288,8 @@ const scriptCopy = {
     const put = (name, value) => workspace.querySelectorAll(`[data-result="${name}"]`).forEach((el) => { el.textContent = String(value); });
 
     const calculate = () => {
-      const result = calculatePackage(collect());
+      const input = collect();
+      const result = calculatePackage(input);
       setUnitLabels(result.unit);
       const ready = result.hasDimensions && result.hasRule;
       put('billable', ready ? fmt(result.billableWeight) : '–');
@@ -291,6 +302,34 @@ const scriptCopy = {
       });
       put('inputs', `${copy.packageLine}: ${result.rawDimensions.map((n) => fmt(n, 2)).join(' × ')} ${sizeLabel} · ${fmt(Number(getNumber('actualWeight')) || 0, 2)} ${weightLabel}${result.quantity > 1 ? ` · × ${result.quantity}` : ''}`);
       const presetKey = preset instanceof HTMLSelectElement ? preset.value : 'custom';
+      if (uspsDecision instanceof HTMLElement) {
+        const rule = PRESETS.usps139;
+        const usesUspsRule = ready && presetKey === 'usps139' && result.unit === rule.unit
+          && result.divisor === rule.divisor && result.dimThreshold === rule.dimThreshold
+          && result.dimRounding === rule.dimRounding && Number(input.billableStep) === rule.billableStep
+          && result.dimExemptBelowWeight === 0;
+        uspsDecision.hidden = !usesUspsRule;
+        if (usesUspsRule) {
+          const volume = fmt(result.volume, 0);
+          const threshold = fmt(rule.dimThreshold, 0);
+          put('uspsVolume', `Rounded sides: ${result.dimensions.map((n) => fmt(n, 0)).join(' × ')} in = ${volume} in³. ${result.dimApplies ? `Above ${threshold} in³: DIM weight applies.` : `At or below ${threshold} in³: use scale weight.`}`);
+          const scale = `${fmt(result.actualWeight)} lb`;
+          const dim = `${fmt(result.dimWeight)} lb`;
+          let basis;
+          if (!(Number(input.actualWeight) > 0)) {
+            basis = 'Enter the packed parcel’s scale weight to confirm the billing estimate.';
+          } else if (!result.dimApplies) {
+            basis = `Rounded scale weight sets the estimate: ${scale}.`;
+          } else if (result.dimWeight === result.actualWeight) {
+            basis = `DIM weight and rounded scale weight both equal ${scale}.`;
+          } else if (result.isDimensional) {
+            basis = `DIM weight (${dim}) exceeds rounded scale weight (${scale}) and sets the estimate.`;
+          } else {
+            basis = `Rounded scale weight (${scale}) exceeds DIM weight (${dim}) and sets the estimate.`;
+          }
+          put('uspsBasis', basis);
+        }
+      }
       const presetText = preset instanceof HTMLSelectElement ? preset.selectedOptions[0]?.textContent ?? '' : '';
       workspace.querySelectorAll('[data-rule-label]').forEach((el) => { el.textContent = presetKey === 'custom' ? copy.custom : presetText; });
       const sourceUrl = sources[presetKey];
