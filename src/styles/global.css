@@ -148,6 +148,7 @@ h1 span { color: var(--violet); }
 .recommendation { display: flex; gap: 13px; align-items: start; background: var(--violet); padding: 15px; border-radius: 14px; margin: 20px 0; }
 .recommendation-icon { display: grid; place-items: center; flex: 0 0 30px; height: 30px; background: rgba(255,255,255,.15); border-radius: 9px; }
 .recommendation p { margin: 2px 0 0; color: rgba(255,255,255,.76); font-size: .75rem; }
+.fba-warning-title { font-weight: 700; }
 .profit-card { padding: 16px; border-radius: 14px; background: white; color: var(--ink); margin: 18px 0; }
 .profit-card span, .profit-card small { display: block; color: var(--ink-soft); font-size: .72rem; }
 .profit-card strong span { color: var(--ink); font-size: 1.8rem; font-weight: 800; margin: 4px 0; }

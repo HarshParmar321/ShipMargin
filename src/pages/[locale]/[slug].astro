@@ -34,7 +34,7 @@ const canonicalPath = pageType === 'optimizer' ? site.optimizerPath : `${site.ho
 ---
 
 {pageType === 'optimizer' ? (
-  <BaseLayout title={site.optimizer.title} description={site.optimizer.description} canonicalPath={site.optimizerPath} locale={site.locale} languagePaths={alternates}>
+  <BaseLayout title={site.optimizer.title} description={site.optimizer.description} canonicalPath={site.optimizerPath} locale={site.locale} languagePaths={alternates} webApplication>
     <header class="tool-hero optimizer-hero">
       <div class="crumbs"><a href={site.homePath}>ShippingMath</a> / {site.optimizer.crumb}</div>
       <span class="eyebrow">{site.optimizer.eyebrow}</span>

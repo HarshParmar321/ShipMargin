@@ -136,7 +136,7 @@ const scriptCopy = {
           <p data-result="basis"></p>
           <p class="result-total" data-result="total" hidden></p>
           <p class="print-inputs" data-result="inputs"></p>
-          <p class="rule-line"><span>{t.ruleUsed}:</span> <b data-rule-label></b> <span data-rule-meta>· <a data-rule-source href="#" target="_blank" rel="noopener">{t.source}</a> · {t.checked} {reviewedLabel}</span></p>
+          <p class="rule-line"><span>{t.ruleUsed}:</span> <b data-rule-label>{labels[defaultPreset] ?? rule.label}</b> <span data-rule-meta hidden={!sources[defaultPreset]}>· <a data-rule-source href={sources[defaultPreset] || undefined} target="_blank" rel="noopener">{t.source}</a> · {t.checked} {reviewedLabel}</span></p>
           {showUspsDecision && (
             <div data-usps-decision hidden>
               <p class="rule-line"><b>USPS billing breakdown</b></p>
