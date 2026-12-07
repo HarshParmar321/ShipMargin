@@ -4,6 +4,7 @@ import ShippingCalculator from './ShippingCalculator.astro';
 import { GUIDES, TOOLS } from '../lib/tools';
 import { PRESETS, PRESET_GROUPS, RULES_REVIEWED_ON } from '../lib/shipping.mjs';
 import { COUNTRY_LINKS } from '../lib/alternates';
+import { maintainerNode, organizationNode } from '../lib/site';
 import Flag from './Flag.astro';
 import PartnerTools from './PartnerTools.astro';
 import type { PartnerRegion } from '../lib/partners';
@@ -104,6 +105,19 @@ const jsonLd: object[] = [
     ],
   },
 ];
+if (showReviewed) {
+  // Matches the visible "rules last reviewed" line on the page.
+  jsonLd.push({
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    url: new URL(path, origin).toString(),
+    name: title,
+    inLanguage: htmlLang ?? locale,
+    dateModified: RULES_REVIEWED_ON,
+    author: maintainerNode(origin),
+    publisher: organizationNode(origin),
+  });
+}
 if (faq.length) {
   jsonLd.push({
     '@context': 'https://schema.org',

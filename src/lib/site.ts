@@ -23,3 +23,28 @@ export const ADSENSE_PUBLISHER_ID = 'ca-pub-3679983774922242';
  */
 export const CLOUDFLARE_WEB_ANALYTICS_ON = true;
 export const USES_CLOUDFLARE_ANALYTICS = CLOUDFLARE_WEB_ANALYTICS_ON || Boolean(CLOUDFLARE_ANALYTICS_TOKEN);
+
+/**
+ * Who publishes the site, for structured data. Use only facts stated on /about/.
+ * Don't add credentials, titles or social profiles unless they are real and public
+ * (see docs/SEO_RECOVERY_BASELINE.md, decision 4).
+ */
+export const SITE_NAME = 'ShippingMath';
+export const MAINTAINER_NAME = 'Harsh Parmar';
+export const MAINTAINER_DESCRIPTION = 'Independent developer who builds and maintains ShippingMath.';
+
+/** Schema.org nodes for the publisher and maintainer. `origin` is the site origin. */
+export const organizationNode = (origin: string | URL) => ({
+  '@type': 'Organization',
+  '@id': new URL('/#organization', origin).toString(),
+  name: SITE_NAME,
+  url: new URL('/', origin).toString(),
+  logo: { '@type': 'ImageObject', url: new URL('/icon-512.png', origin).toString(), width: 512, height: 512 },
+});
+export const maintainerNode = (origin: string | URL) => ({
+  '@type': 'Person',
+  '@id': new URL('/about/#maintainer', origin).toString(),
+  name: MAINTAINER_NAME,
+  description: MAINTAINER_DESCRIPTION,
+  url: new URL('/about/', origin).toString(),
+});

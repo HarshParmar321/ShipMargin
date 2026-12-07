@@ -1,8 +1,18 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { languagePaths } from '../../lib/locales';
+import { maintainerNode, organizationNode } from '../../lib/site';
+
+const origin = Astro.site ?? Astro.url.origin;
+const aboutJsonLd = [{
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  url: new URL('/about/', origin).toString(),
+  name: 'About ShippingMath',
+  mainEntity: { ...organizationNode(origin), founder: maintainerNode(origin) },
+}];
 ---
-<BaseLayout title="About ShippingMath" description="Who builds ShippingMath, why it exists and how the free shipping tools are checked." canonicalPath="/about/" languagePaths={languagePaths.about}>
+<BaseLayout title="About ShippingMath" description="Who builds ShippingMath, why it exists and how the free shipping tools are checked." canonicalPath="/about/" languagePaths={languagePaths.about} jsonLd={aboutJsonLd}>
   <header class="tool-hero"><span class="eyebrow">About the project</span><h1>Shipping math should lead to a decision.</h1><p>ShippingMath turns package measurements into plain-language cost and margin signals for sellers everywhere.</p></header>
   <article class="content-section">
     <h2>Who builds it</h2>

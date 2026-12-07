@@ -431,3 +431,15 @@ test('an empty or zero divisor is reported, not replaced by 1', () => {
   assert.equal(calculatePackage({ unit: 'imperial', divisor: 139, length: 10, width: 10, height: 10, actualWeight: 1 }).hasRule, true);
   assert.ok(calculatePackage({ unit: 'imperial', length: 10, width: 10, height: 10, actualWeight: 1, quantity: 1e308 }).totalBillableWeight < Infinity);
 });
+
+test('published verification record on /methodology/ matches the calculator', async () => {
+  const { VERIFICATION_CASES } = await import('../src/lib/verificationCases.mjs');
+  assert.ok(VERIFICATION_CASES.length >= 10);
+  for (const c of VERIFICATION_CASES) {
+    assert.ok(PRESETS[c.preset], `unknown preset ${c.preset}`);
+    assert.ok(PRESET_SOURCES[c.preset], `no source for ${c.preset}`);
+    const result = calculatePackage({ ...PRESETS[c.preset], ...c.input });
+    assert.deepEqual(result.dimensions, c.expected.dimensions, c.title);
+    assert.ok(Math.abs(result.billableWeight - c.expected.billableWeight) < 1e-9, `${c.title}: got ${result.billableWeight}`);
+  }
+});

@@ -5,3 +5,9 @@ dist/
 *.log
 .wrangler/
 .dev.vars
+Claude outputs/shippingmath-chat-export.md
+
+# Internal SEO and project notes: keep out of the public repo
+CLAUDE.md
+docs/
+SEO_QUALITY_AUDIT_*.md
