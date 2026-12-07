@@ -31,7 +31,7 @@ const {
   canonicalPath = Astro.url.pathname,
   locale = 'en',
   languagePaths,
-  noindex = false,
+  noindex: noindexProp = false,
   webApplication = false,
   jsonLd = [],
   alternates,
@@ -39,6 +39,18 @@ const {
 } = Astro.props;
 
 const localeTags: Record<Locale, string> = { en: 'en', 'pt-br': 'pt-BR', es: 'es' };
+// SEO recovery (Dec 2026): Spanish and Portuguese pages stay live for visitors but are noindexed
+// and left out of hreflang until they are rebuilt. To re-enable, set this to true and remove the
+// sitemap filter in astro.config.mjs. See docs/SEO_RECOVERY_BASELINE.md, decision 1.
+const LOCALES_INDEXABLE = false;
+const noindex = noindexProp || (!LOCALES_INDEXABLE && locale !== 'en');
+const isIndexableTag = (tag: string) => LOCALES_INDEXABLE || !/^(es|pt)(-|$)/i.test(tag);
+const hreflangLinks: [string, string][] = noindex ? [] : (alternates ?? (languagePaths
+  ? [
+      ...(Object.entries(languagePaths) as [Locale, string][]).map(([code, path]): [string, string] => [localeTags[code], path]),
+      ...(languagePaths.en ? [['x-default', languagePaths.en] as [string, string]] : []),
+    ]
+  : [])).filter(([tag]) => isIndexableTag(tag));
 const homePaths: Record<Locale, string> = { en: '/', 'pt-br': '/pt-br/', es: '/es/' };
 const copy = {
   en: {
@@ -122,11 +134,7 @@ const structuredData = [
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     {!noindex && <link rel="canonical" href={canonical} />}
-    {alternates && alternates.map(([tag, path]) => <link rel="alternate" hreflang={tag} href={new URL(path, origin)} />)}
-    {!alternates && languagePaths && (Object.entries(languagePaths) as [Locale, string][]).map(([code, path]) => (
-      <link rel="alternate" hreflang={localeTags[code]} href={new URL(path, origin)} />
-    ))}
-    {!alternates && languagePaths?.en && <link rel="alternate" hreflang="x-default" href={new URL(languagePaths.en, origin)} />}
+    {hreflangLinks.length > 1 && hreflangLinks.map(([tag, path]) => <link rel="alternate" hreflang={tag} href={new URL(path, origin)} />)}
     <meta property="og:site_name" content="ShippingMath" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
