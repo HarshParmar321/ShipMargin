@@ -3,12 +3,12 @@
  * Presets are planning defaults; users can always override them.
  */
 
-// Rule sources (see /methodology/ for links). Rules last reviewed: 2026-10-24.
+// Rule sources (see /methodology/ for links). Rules last reviewed: 2026-12-07.
 // UPS: ups.com "Package Dimensions, Size Limits and Weight Guide" - 139 Daily Rates, 166 Retail Rates, round measurements up.
 // USPS: Postal Bulletin 22705 - divisor 139, each measurement rounded up, DIM only above 1,728 in³ (effective 12 July 2026).
 // FedEx US: fedex.com/en-us "What is dimensional weight" - divide by 139, "Round each measurement to the nearest whole inch".
 //        (FedEx Canada rounds up; that rule is used in the Canada preset.)
-export const RULES_REVIEWED_ON = '2026-10-24';
+export const RULES_REVIEWED_ON = '2026-12-07';
 export const USPS_DIM_THRESHOLD = 1728;
 export const ROUNDING_MODES = ['up', 'nearest', 'none'];
 export const BILLABLE_STEPS = [1, 0.5, 0.1];
