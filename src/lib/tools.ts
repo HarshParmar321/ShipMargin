@@ -22,6 +22,7 @@ export const TOOLS: Tool[] = [
 export const GUIDES: Tool[] = [
   { href: '/holiday-shipping-surcharges-2026/', name: 'Holiday surcharges 2026', short: 'Holiday 2026', blurb: 'USPS, UPS, FedEx and Amazon peak fees and dates.' },
   { href: '/how-to-calculate-dimensional-weight/', name: 'How to calculate DIM weight', short: 'DIM formula', blurb: 'The formula step by step, in inches and cm.' },
+  { href: '/usps-dimensional-weight-change-2026/', name: 'USPS DIM change: 26 boxes', short: 'USPS change', blurb: 'Old ÷166 vs new ÷139 for 26 common box sizes.' },
   { href: '/dimensional-weight-chart/', name: 'Dimensional weight chart', short: 'DIM chart', blurb: 'Billable weight of 26 common box sizes at UPS, FedEx and USPS.' },
   { href: '/ups-vs-fedex-vs-usps-dimensional-weight/', name: 'UPS vs FedEx vs USPS', short: 'Carrier rules', blurb: 'Divisors, rounding and size limits side by side.' },
   { href: '/how-to-reduce-dimensional-weight/', name: 'How to reduce DIM weight', short: 'Cut DIM weight', blurb: '10 practical ways to stop paying for air.' },

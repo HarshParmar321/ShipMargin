@@ -17,7 +17,8 @@ export const PRESETS = {
   ups139: { label: 'UPS Daily Rates · 139 in³/lb', unit: 'imperial', divisor: 139, dimThreshold: 0, dimRounding: 'up', billableStep: 1 },
   ups166: { label: 'UPS Retail Rates · 166 in³/lb', unit: 'imperial', divisor: 166, dimThreshold: 0, dimRounding: 'up', billableStep: 1 },
   fedex139: { label: 'FedEx · 139 in³/lb', unit: 'imperial', divisor: 139, dimThreshold: 0, dimRounding: 'nearest', billableStep: 1 },
-  usps139: { label: 'USPS · 139 in³/lb · over 1,728 in³', unit: 'imperial', divisor: 139, dimThreshold: USPS_DIM_THRESHOLD, dimRounding: 'up', billableStep: 1 },
+  // DMM 223.1.4.2 d: "If the dimensional weight exceeds 70 pounds, the customer pays the 70-pound price."
+  usps139: { label: 'USPS · 139 in³/lb · over 1,728 in³', unit: 'imperial', divisor: 139, dimThreshold: USPS_DIM_THRESHOLD, dimRounding: 'up', billableStep: 1, dimWeightCap: 70 },
   metric5000: { label: 'International express · 5,000 cm³/kg', unit: 'metric', divisor: 5000, dimThreshold: 0, dimRounding: 'up', billableStep: 0.5 },
   metric6000: { label: 'Air / some services · 6,000 cm³/kg', unit: 'metric', divisor: 6000, dimThreshold: 0, dimRounding: 'up', billableStep: 0.5 },
 
@@ -134,6 +135,7 @@ export const presetExtras = (key) => {
     packagingWeight: rule.packagingWeight ?? 0,
     dimExemptInclusive: Boolean(rule.dimExemptInclusive),
     dimMinLongestSide: rule.dimMinLongestSide ?? 0,
+    dimWeightCap: rule.dimWeightCap ?? 0,
   };
 };
 
@@ -192,7 +194,11 @@ export function calculatePackage(input = {}) {
   const quantity = Math.min(Math.max(1, Math.floor(number(input.quantity, 1))), 1000000);
   const volume = length * width * height;
   const dimRaw = clean(volume / divisor);
-  const dimWeight = roundUp(dimRaw, billableStep);
+  // Some services charge no more than a set price weight for DIM (USPS: the 70 lb price).
+  const dimWeightCap = number(input.dimWeightCap, 0);
+  const dimUncapped = roundUp(dimRaw, billableStep);
+  const dimCapped = dimWeightCap > 0 && dimUncapped > dimWeightCap;
+  const dimWeight = dimCapped ? dimWeightCap : dimUncapped;
   const roundedActual = roundUp(actualWeight, billableStep);
   // Some services (e.g. USPS) only apply DIM pricing above a volume threshold.
   const dimThreshold = number(input.dimThreshold, 0);
@@ -238,6 +244,7 @@ export function calculatePackage(input = {}) {
     volume,
     dimRaw,
     dimWeight,
+    dimCapped,
     actualWeight: roundedActual,
     billableWeight,
     totalBillableWeight: clean(billableWeight * quantity),
@@ -406,7 +413,7 @@ const normaliseHeader = (cell) => String(cell).toLowerCase().normalize('NFD').re
 const AUDIT_HEADER_RULES = [
   ['sku', (h) => /(^|_)sku($|_)/.test(h) || h === 'codigo' || h === 'item_code'],
   ['quantity', (h) => /qty|quantity|quantidade|cantidad|^units?$|unidades/.test(h)],
-  ['weight', (h) => /weight|peso|grams|^gramos$|^gramas$/.test(h)],
+  ['weight', (h) => /weight|peso|grams|^gramos$|^gramas$|^wt($|_)/.test(h)],
   ['width', (h) => /width|largura|ancho/.test(h) || h === 'w'],
   ['height', (h) => /height|altura|^alto/.test(h) || h === 'h'],
   ['length', (h) => /length|comprimento|^largo|longitud/.test(h) || h === 'l'],

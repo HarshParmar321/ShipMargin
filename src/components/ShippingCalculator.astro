@@ -165,7 +165,7 @@ const scriptCopy = {
 
         <div class="recommendation" data-recommendation>
           <span class="recommendation-icon">↘</span>
-          <div><strong>{t.smallerTitle}</strong><p>{t.smallerText} <b data-result="target">–</b>.</p></div>
+          <div><strong>{t.smallerTitle}</strong><p>{t.smallerText} <b data-result="target">–</b>.</p><button class="apply-size-button" type="button" data-apply-target>{t.applySize}</button></div>
         </div>
 
         <div class="profit-card" data-profit-card hidden>
@@ -327,6 +327,7 @@ const scriptCopy = {
           } else {
             basis = `Rounded scale weight (${scale}) exceeds DIM weight (${dim}) and sets the estimate.`;
           }
+          if (result.dimCapped && result.isDimensional) basis += ' USPS caps dimensional weight at the 70 lb price.';
           put('uspsBasis', basis);
         }
       }
@@ -359,6 +360,16 @@ const scriptCopy = {
       }
       return result;
     };
+
+    // "Try this size": put the suggested carton into the form. Decimal targets are floored to
+    // one decimal so the box shown is never larger than the one that reaches scale weight.
+    workspace.querySelector('[data-apply-target]')?.addEventListener('click', () => {
+      const result = calculate();
+      if (!result.canShrink) return;
+      ['length', 'width', 'height'].forEach((name, i) => setInput(name, Math.floor(result.targetDimensions[i] * 10 + 1e-9) / 10, 1));
+      unitMemory = null;
+      calculate();
+    });
 
     const PACKAGE_FIELDS = ['length', 'width', 'height', 'actualWeight'];
     const RULE_FIELDS = ['divisor', 'dimThreshold', 'dimExemptBelowWeight'];

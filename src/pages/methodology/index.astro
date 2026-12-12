@@ -4,8 +4,9 @@ import { languagePaths } from '../../lib/locales';
 import { PRESETS, PRESET_SOURCES, RULES_REVIEWED_ON, calculatePackage, formatNumber } from '../../lib/shipping.mjs';
 import { FBA_US_SOURCES } from '../../lib/amazonFba.mjs';
 import { VERIFICATION_CASES } from '../../lib/verificationCases.mjs';
+import { maintainerNode, organizationNode } from '../../lib/site';
 
-type Rule = { label: string; unit: string; divisor: number; dimThreshold: number; dimRounding: string; billableStep: number; dimExemptBelowWeight?: number; dimExemptInclusive?: boolean; dimMinLongestSide?: number; packagingWeight?: number };
+type Rule = { label: string; unit: string; divisor: number; dimThreshold: number; dimRounding: string; billableStep: number; dimWeightCap?: number; dimExemptBelowWeight?: number; dimExemptInclusive?: boolean; dimMinLongestSide?: number; packagingWeight?: number };
 const presetRows = Object.entries(PRESETS as Record<string, Rule>).map(([key, rule]) => {
   const metric = rule.unit === 'metric';
   const w = metric ? 'kg' : 'lb';
@@ -14,6 +15,7 @@ const presetRows = Object.entries(PRESETS as Record<string, Rule>).map(([key, ru
     rule.dimExemptBelowWeight ? `No DIM ${rule.dimExemptInclusive ? 'up to' : 'under'} ${rule.dimExemptBelowWeight} ${w} actual weight` : '',
     rule.dimMinLongestSide ? `DIM only if a side is over ${rule.dimMinLongestSide} ${metric ? 'cm' : 'in'}` : '',
     rule.packagingWeight ? `Adds ${rule.packagingWeight * 1000} g packaging` : '',
+    rule.dimWeightCap ? `DIM weight charged at no more than the ${rule.dimWeightCap} ${w} price` : '',
   ].filter(Boolean).join('; ') || '—';
   return {
     label: rule.label,
@@ -45,8 +47,20 @@ const verificationRows = VERIFICATION_CASES.map((c) => {
     source: (PRESET_SOURCES as Record<string, string>)[c.preset],
   };
 });
+const origin = Astro.site ?? Astro.url;
+// Matches the visible "Rules last reviewed" line and the verification record below.
+const jsonLd = [{
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  url: new URL('/methodology/', origin).toString(),
+  name: 'Calculation methodology',
+  inLanguage: 'en',
+  dateModified: RULES_REVIEWED_ON,
+  author: maintainerNode(origin),
+  publisher: organizationNode(origin),
+}];
 ---
-<BaseLayout title="Calculation methodology | ShippingMath" description="How ShippingMath calculates dimensional, billable and margin estimates." canonicalPath="/methodology/" languagePaths={languagePaths.methodology}>
+<BaseLayout title="Calculation methodology | ShippingMath" description="How ShippingMath calculates dimensional, billable and margin estimates." canonicalPath="/methodology/" languagePaths={languagePaths.methodology} jsonLd={jsonLd}>
   <header class="tool-hero"><span class="eyebrow">Transparent calculations</span><h1>Methodology</h1><p>Every answer should be reproducible. These are the assumptions used by the current free tools.</p></header>
   <article class="content-section">
     <h2>Package measurements</h2><p>Enter the finished outside dimensions of the packed carton, including bulges or protective material. When dimension rounding is enabled, each side is rounded upward before volume is calculated.</p>
@@ -57,7 +71,7 @@ const verificationRows = VERIFICATION_CASES.map((c) => {
     <p><strong>Rules last reviewed: {reviewedOn}.</strong> Each preset sets the divisor, dimension rounding, weight rounding and threshold. You can change any of them under advanced settings.</p>
     <ul>
       <li><strong>UPS Daily Rates:</strong> divisor 139 in³/lb, measurements rounded up to the next whole inch. <strong>UPS Retail Rates:</strong> divisor 166. Source: <a href="https://www.ups.com/us/en/support/shipping-support/shipping-dimensions-weight" rel="noopener">UPS package dimensions and weight guide</a>.</li>
-      <li><strong>USPS:</strong> divisor 139 in³/lb, each measurement rounded up to the next whole inch, and dimensional weight applies only to parcels larger than 1 cubic foot (1,728 in³), effective 12 July 2026. Source: <a href="https://about.usps.com/postal-bulletin/2026/pb22705/html/updt_001.htm" rel="noopener">USPS Postal Bulletin 22705</a>.</li>
+      <li><strong>USPS:</strong> divisor 139 in³/lb, each measurement rounded up to the next whole inch, and dimensional weight applies only to parcels larger than 1 cubic foot (1,728 in³), effective 12 July 2026. If the dimensional weight exceeds 70 lb, USPS charges the 70 lb price. Sources: <a href="https://about.usps.com/postal-bulletin/2026/pb22705/html/updt_001.htm" rel="noopener">USPS Postal Bulletin 22705</a> and <a href="https://pe.usps.com/cpim/ftp/manuals/dmm300/223.pdf" rel="noopener">DMM 223.1.4.2</a>.</li>
       <li><strong>FedEx (US):</strong> divisor 139 in³/lb, each measurement rounded to the nearest whole inch, result rounded up to the next whole pound. Source: <a href="https://www.fedex.com/en-us/shipping/packaging/what-is-dimensional-weight.html" rel="noopener">FedEx US dimensional weight page</a>. FedEx Canada rounds each side up instead; the Canada page uses that rule.</li>
       <li><strong>International express (metric):</strong> 5,000 cm³/kg is common for express services; some air and economy services use 6,000 cm³/kg. Check your service.</li>
     </ul>

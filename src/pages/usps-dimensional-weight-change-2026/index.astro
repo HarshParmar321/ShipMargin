@@ -1,0 +1,136 @@
+---
+import ToolPage from '../../components/ToolPage.astro';
+import { PRESETS, calculatePackage, encodeShareParams, presetExtras } from '../../lib/shipping.mjs';
+import { USPS_NEW_RULE_SOURCE, USPS_OLD_RULE_SOURCE, USPS_PRE_JULY_2026, studyRows, studySummary } from '../../lib/uspsDivisorStudy.mjs';
+
+const path = '/usps-dimensional-weight-change-2026/';
+const usps = PRESETS.usps139;
+const fmt = (n: number, digits = 0) => n.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits });
+const tryLink = (l: number, w: number, h: number, actualWeight = 1) =>
+  `/usps-dimensional-weight-calculator/?${encodeShareParams({ length: l, width: w, height: h, actualWeight, quantity: 1, preset: 'usps139', unit: usps.unit, divisor: usps.divisor, dimThreshold: usps.dimThreshold, dimRounding: usps.dimRounding, billableStep: usps.billableStep })}#main`;
+
+// Every number on this page is computed at build time from the two USPS rules; nothing is typed in by hand.
+const rows = studyRows();
+const summary = studySummary(rows);
+const over = rows.filter((row) => row.change !== null);
+const rose = over.filter((row) => (row.change ?? 0) > 0);
+const capped = over.filter((row) => row.change === 0);
+const minRise = Math.min(...rose.map((row) => row.change ?? 0));
+const maxRise = Math.max(...rose.map((row) => row.change ?? 0));
+const avgRise = rose.reduce((sum, row) => sum + (row.change ?? 0), 0) / rose.length;
+const avgPercent = rose.reduce((sum, row) => sum + (row.percent ?? 0), 0) / rose.length;
+const largest = rose.reduce((best, row) => ((row.change ?? 0) > (best.change ?? 0) ? row : best));
+const box = (dims: number[]) => dims.join(' × ');
+
+// The rounding change: the same parcels measured 0.3 in over on one side.
+const fractionBoxes: [number, number, number][] = [[12.3, 12, 12], [14.3, 12, 10], [16.3, 12, 8]];
+const fractionRows = fractionBoxes.map((dims) => {
+  const input = { length: dims[0], width: dims[1], height: dims[2], actualWeight: 3 };
+  const before = calculatePackage({ ...USPS_PRE_JULY_2026, ...input });
+  const after = calculatePackage({ ...usps, ...presetExtras('usps139'), ...input });
+  return { dims, before, after };
+});
+
+const faq: [string, string][] = [
+  ['How much did USPS dimensional weight go up in July 2026?', `For the ${rose.length} common box sizes in this study that are over one cubic foot and under the 70 lb cap, dimensional weight rose by ${minRise} to ${maxRise} lb, ${fmt(avgRise, 1)} lb on average (about ${fmt(avgPercent, 0)}%). Boxes of 1,728 cubic inches or less are still priced by actual weight.`],
+  ['Why did the dimensional weight go up?', 'Two changes, both in USPS Postal Bulletin 22705, effective 12 July 2026: the divisor fell from 166 to 139, and each measurement is now rounded up to the next whole inch instead of to the nearest inch.'],
+  ['Did the 1,728 cubic inch threshold change?', 'No. Before and after 12 July 2026, USPS applies dimensional weight only to parcels larger than one cubic foot (1,728 cubic inches).'],
+  ['Is there a maximum USPS dimensional weight?', 'Yes. Under both the old and new rules, if the dimensional weight exceeds 70 lb, USPS charges the 70 lb price (DMM 223, section 1.4).'],
+  ['Where do the old and new rules come from?', 'The old rule is from the USPS Domestic Mail Manual section 223 (archived edition of 18 January 2026). The new rule is from USPS Postal Bulletin 22705 and the current DMM 223. Both are linked on this page.'],
+];
+---
+<ToolPage
+  title="USPS Dimensional Weight Change 2026: 166 vs 139, 26 Boxes"
+  heading="USPS dimensional weight change: 26 box sizes before and after July 2026"
+  crumb="USPS DIM change 2026"
+  eyebrow="Data study · USPS rules from 12 July 2026"
+  description={`How the USPS divisor change from 166 to 139 affects 26 common box sizes: dimensional weight up ${minRise}–${maxRise} lb on boxes over 1,728 in³. Computed from USPS's own rules.`}
+  path={path}
+  defaultPreset="usps139"
+  showUspsDecision
+  example={{ length: 18, width: 14, height: 12, actualWeight: 8 }}
+  faq={faq}
+  showReviewed
+  relatedTools={[
+    { href: '/usps-dimensional-weight-calculator/', name: 'USPS dimensional weight calculator', blurb: 'Check any box against the 2026 USPS rules.' },
+    { href: '/dimensional-weight-chart/', name: 'Dimensional weight chart', blurb: 'The same 26 boxes at UPS, FedEx and USPS.' },
+    { href: '/box-margin-optimizer/', name: 'Box optimizer', blurb: 'Find the carton that keeps you under 1,728 in³.' },
+    { href: '/methodology/', name: 'Methodology and verification record', blurb: 'How every result on the site is calculated and tested.' },
+  ]}
+>
+  <h2>How much did USPS dimensional weight change?</h2>
+  <p class="lead">On 12 July 2026 USPS lowered its dimensional weight divisor from 166 to 139 and started rounding every measurement up. For the {rose.length} common box sizes here that are over one cubic foot and under the 70 lb cap, the dimensional weight rose by {minRise}–{maxRise} lb, {fmt(avgRise, 1)} lb on average. Boxes of 1,728 in³ or less didn't change.</p>
+
+  <ul class="key-facts">
+    <li><b>{summary.boxes}</b><span>Common box sizes checked</span></li>
+    <li><b>{summary.exempt}</b><span>At or under 1,728 in³: still priced by actual weight</span></li>
+    <li><b>+{fmt(avgRise, 1)} lb</b><span>Average rise for the {rose.length} boxes that changed (about {fmt(avgPercent, 0)}%)</span></li>
+    <li><b>+{largest.change} lb</b><span>Largest rise: {box(largest.box)} in, {largest.before} → {largest.after} lb</span></li>
+  </ul>
+
+  <h2>The two rules, from USPS</h2>
+  <div class="rule-table-wrap">
+    <table class="rule-table">
+      <thead><tr><th>Step</th><th>Until 11 July 2026</th><th>From 12 July 2026</th></tr></thead>
+      <tbody>
+        <tr><td data-label="Step">Each measurement</td><td data-label="Before">Rounded off to the nearest whole inch</td><td data-label="Now">Rounded up to the next whole inch</td></tr>
+        <tr><td data-label="Step">When DIM weight applies</td><td data-label="Before">Over 1,728 in³</td><td data-label="Now">Over 1,728 in³</td></tr>
+        <tr><td data-label="Step">Divisor</td><td data-label="Before">166</td><td data-label="Now">139</td></tr>
+        <tr><td data-label="Step">Result</td><td data-label="Before">Rounded up to the next whole pound</td><td data-label="Now">Rounded up to the next whole pound</td></tr>
+        <tr><td data-label="Step">Over 70 lb</td><td data-label="Before">Charged the 70 lb price</td><td data-label="Now">Charged the 70 lb price</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="table-note">Sources: before, <a href={USPS_OLD_RULE_SOURCE} rel="noopener">USPS Domestic Mail Manual 223, section 1.4.1 (edition of 18 January 2026)</a>. After, <a href={USPS_NEW_RULE_SOURCE} rel="noopener">USPS Postal Bulletin 22705</a> and the <a href="https://pe.usps.com/cpim/ftp/manuals/dmm300/223.pdf" rel="noopener">current DMM 223, section 1.4.2</a>. The rules apply to Priority Mail Express, Priority Mail, USPS Ground Advantage (zones 1–9) and Parcel Select Destination Entry.</p>
+
+  <h2>Results: 26 box sizes, old rule vs new rule</h2>
+  <p>Dimensional weight in pounds for each outside box size. If your packed item weighs less than the number shown, this is the weight USPS bills. A dash means the box is 1,728 in³ or less, so USPS charges the actual weight under both rules.</p>
+  <div class="rule-table-wrap">
+    <table class="rule-table dim-chart">
+      <thead><tr><th>Box (in)</th><th>Volume (in³)</th><th>Before (÷166)</th><th>After (÷139)</th><th>Change</th></tr></thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr>
+            <td data-label="Box"><a href={tryLink(row.box[0], row.box[1], row.box[2])} rel="nofollow">{box(row.box)}</a></td>
+            <td data-label="Volume">{fmt(row.volume)}</td>
+            <td data-label="Before">{row.before === null ? '–' : `${row.before} lb`}</td>
+            <td data-label="After">{row.after === null ? '–' : `${row.after} lb`}</td>
+            <td data-label="Change">{row.change === null ? 'No change' : row.change === 0 ? '0 (70 lb cap)' : `+${row.change} lb (+${fmt(row.percent ?? 0, 0)}%)`}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="table-note">Whole-inch boxes, so the rounding change makes no difference in this table; the next section shows where it does.{capped.length > 0 && ` ${capped.map((row) => box(row.box)).join(', ')} in is over 70 lb under both rules, so it stays at the 70 lb price.`} Click a box size to open it in the calculator.</p>
+
+  <h2>The rounding change: a fraction of an inch now counts</h2>
+  <p>Under the old rule a side of 12.3 in was rounded off to 12 in. Now it is rounded up to 13 in. For boxes near one cubic foot, that can move a parcel from actual-weight pricing to dimensional pricing. These are the same 3 lb parcels measured 0.3 in over on one side:</p>
+  <div class="rule-table-wrap">
+    <table class="rule-table">
+      <thead><tr><th>Measured (in)</th><th>Before: counted as</th><th>Before: billed</th><th>After: counted as</th><th>After: billed</th></tr></thead>
+      <tbody>
+        {fractionRows.map(({ dims, before, after }) => (
+          <tr>
+            <td data-label="Measured"><a href={tryLink(dims[0], dims[1], dims[2], 3)} rel="nofollow">{dims.join(' × ')}</a></td>
+            <td data-label="Before as">{box(before.dimensions)} = {fmt(before.volume)} in³</td>
+            <td data-label="Before billed">{before.billableWeight} lb {before.isDimensional ? '(DIM)' : '(actual)'}</td>
+            <td data-label="After as">{box(after.dimensions)} = {fmt(after.volume)} in³</td>
+            <td data-label="After billed">{after.billableWeight} lb {after.isDimensional ? '(DIM)' : '(actual)'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>What this means for sellers</h2>
+  <ul>
+    <li><strong>The 1,728 in³ line matters more than before.</strong> Below it, nothing changed. Above it, the same box now bills about {fmt(avgPercent, 0)}% heavier when the product is light.</li>
+    <li><strong>Measure the packed box, not the empty one.</strong> Bulges and tape tabs that used to round away now push a side up to the next inch.</li>
+    <li><strong>Recheck boxes just over one cubic foot.</strong> A 16 × 12 × 12 box (2,304 in³) went from 14 to 17 lb. A 16 × 12 × 9 box is exactly 1,728 in³ and is priced by actual weight.</li>
+    <li><strong>Compare carriers for large, light parcels.</strong> UPS Daily Rates and FedEx also divide by 139 but have no 1,728 in³ threshold; see the <a href="/dimensional-weight-chart/">dimensional weight chart</a>.</li>
+  </ul>
+
+  <h2>Method</h2>
+  <p>Each box was run through the same calculation engine as the calculators on this site, once with the pre-July rule and once with the current USPS preset. The numbers on this page are generated from that code when the site is built, and the test suite checks several of them by hand (for example 18 × 14 × 12 in: 3,024 ÷ 166 = 18.2 → 19 lb before, 3,024 ÷ 139 = 21.8 → 22 lb after). The box list is the one on the <a href="/dimensional-weight-chart/">dimensional weight chart</a>. This study covers dimensional weight only: postage also depends on zone, service, cubic pricing and surcharges.</p>
+  <p>You may quote or link these numbers with a link back to this page.</p>
+</ToolPage>

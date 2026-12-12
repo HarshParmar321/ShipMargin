@@ -443,3 +443,36 @@ test('published verification record on /methodology/ matches the calculator', as
     assert.ok(Math.abs(result.billableWeight - c.expected.billableWeight) < 1e-9, `${c.title}: got ${result.billableWeight}`);
   }
 });
+
+test('audit CSV accepts short column names: L, W, H, wt, qty', () => {
+  const { rows, errors } = parseAuditCsvDetailed('SKU,L,W,H,Wt,Qty\nBOX-1,12,10,8,3,2', { unit: 'imperial' });
+  assert.equal(errors.length, 0);
+  assert.deepEqual(rows.map(({ sku, length, width, height, actualWeight, quantity }) => ({ sku, length, width, height, actualWeight, quantity })),
+    [{ sku: 'BOX-1', length: 12, width: 10, height: 8, actualWeight: 3, quantity: 2 }]);
+});
+
+test('the suggested smaller carton is billed at scale weight', () => {
+  for (const key of ['ups139', 'fedex139', 'usps139', 'metric5000', 'auspost', 'delhivery']) {
+    const rule = PRESETS[key];
+    const pkg = rule.unit === 'metric' ? { length: 60, width: 45, height: 40, actualWeight: 4 } : { length: 18, width: 14, height: 12, actualWeight: 8 };
+    const before = calculatePackage({ ...rule, ...pkg });
+    assert.equal(before.canShrink, true, key);
+    // The button floors decimal targets to one decimal place.
+    const [length, width, height] = before.targetDimensions.map((v) => Math.floor(v * 10 + 1e-9) / 10);
+    const after = calculatePackage({ ...rule, ...pkg, length, width, height });
+    assert.equal(after.airWeight, 0, key);
+    assert.equal(after.isDimensional, false, key);
+  }
+});
+
+test('USPS charges dimensional weight over 70 lb at the 70 lb price (DMM 223.1.4.2 d)', () => {
+  const big = calculatePackage({ ...PRESETS.usps139, ...presetExtras('usps139'), length: 24, width: 24, height: 24, actualWeight: 5 });
+  assert.equal(big.dimWeight, 70);
+  assert.equal(big.dimCapped, true);
+  assert.equal(big.billableWeight, 70);
+  const under = calculatePackage({ ...PRESETS.usps139, ...presetExtras('usps139'), length: 24, width: 18, height: 18, actualWeight: 5 });
+  assert.equal(under.dimWeight, 56); // 7,776 ÷ 139 = 55.94 → 56
+  assert.equal(under.dimCapped, false);
+  // UPS has no such cap.
+  assert.equal(calculatePackage({ ...PRESETS.ups139, length: 24, width: 24, height: 24, actualWeight: 5 }).dimWeight, 100);
+});
